@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #f4f4ed;
+    color: #1c1c20;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.holo-bg {
+  background: radial-gradient(
+    ellipse 85% 75% at 50% 45%,
+    #f9f9f4 0%,
+    #f4f4ed 52%,
+    #e9e9e0 100%
+  );
+}
