@@ -73,6 +73,153 @@ export const starMascotFragmentShader = /* glsl */ `
   }
 `;
 
+export const packTopTearVertexShader = /* glsl */ `
+  uniform float uTearProgress;   // 0 (sealed) -> 1 (fully torn left-to-right)
+  uniform float uBurstProgress;  // 0 (attached right edge) -> 1 (flies off upper-right)
+  uniform float uTime;
+
+  varying vec2 vUv;
+  varying float vPeelAmt;
+
+  void main() {
+    vUv = uv;
+    vec3 pos = position;
+
+    float u = uv.x; // 0 left edge -> 1 right edge
+    float localY = clamp((uv.y - 0.875) / 0.125, 0.0, 1.0); // 0 tear seam -> 1 top crimp teeth
+
+    // Exactly matches the tear front moving slowly left-to-right!
+    // Vertices to the RIGHT of uTearProgress stay 100% locked flat & sealed.
+    float behind = uTearProgress - u;
+    float peel = clamp(behind * 1.45, 0.0, 1.0);
+    float smoothPeel = peel * peel * (3.0 - 2.0 * peel);
+    vPeelAmt = smoothPeel;
+
+    if (smoothPeel > 0.001) {
+      // Hinge & curl the torn left portion upward and backward so the viewer clearly
+      // sees the bright brushed white-silver inner foil underside like the reference video!
+      float distPast = max(0.0, behind);
+      float curlAngle = min(3.05, smoothPeel * 2.15 + distPast * 1.15);
+
+      // Curl relative to the tear seam hinge
+      float stripH = localY * 0.34;
+      float liftY = sin(smoothPeel * 1.25) * 0.34 + distPast * 0.28;
+      float bendY = -stripH * (1.0 - cos(curlAngle)) * 0.52;
+      float bendZ = stripH * sin(curlAngle) * 0.85 + sin(smoothPeel * 2.2) * 0.11;
+
+      // Subtle playful foil crinkle wave while tearing
+      float flutter = sin(u * 14.0 - uTime * 16.0) * 0.014 * smoothPeel;
+      float pullX = -sin(smoothPeel * 1.25) * 0.06 + smoothPeel * 0.08;
+
+      pos.x += pullX;
+      pos.y += liftY + bendY + flutter;
+      pos.z += bendZ + 0.04 * smoothPeel;
+    }
+
+    // Once 100% torn (uBurstProgress > 0), whip the detached foil ribbon off upper-right!
+    if (uBurstProgress > 0.001) {
+      float b = uBurstProgress;
+      float arch = sin(u * 3.14159) * 0.32 * b;
+      pos.x += b * (1.18 + (1.0 - u) * 0.38);
+      pos.y += b * 1.38 + arch - b * b * 0.32;
+      pos.z += b * 0.58 + sin(u * 6.0 + b * 5.0) * 0.16 * b;
+    }
+
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+export const packTopTearFragmentShader = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform float uBurstProgress;
+  uniform float uTearProgress;
+
+  varying vec2 vUv;
+  varying float vPeelAmt;
+
+  void main() {
+    float alpha = 1.0 - smoothstep(0.68, 1.0, uBurstProgress);
+    if (alpha < 0.01) discard;
+
+    vec4 texCol = texture2D(uMap, vUv);
+
+    if (gl_FrontFacing) {
+      // Match the lit studio sheen & crisp clearcoat highlight of the bottom pouch
+      float studioTop = smoothstep(0.18, 0.72, vUv.x) * (1.0 - smoothstep(0.75, 0.98, vUv.x));
+      float seamShade = smoothstep(0.875, 0.925, vUv.y);
+      float creaseGlow = smoothstep(0.04, 0.35, vPeelAmt) * (1.0 - smoothstep(0.55, 0.95, vPeelAmt));
+      vec3 col = texCol.rgb * (1.08 + 0.06 * seamShade) + vec3(0.14, 0.15, 0.22) * studioTop * 0.65;
+      col += vec3(0.18, 0.18, 0.22) * creaseGlow;
+      // Bright crisp white inner-foil highlight along the jagged torn edge once peeled!
+      float tornEdge = (1.0 - smoothstep(0.875, 0.906, vUv.y)) * smoothstep(0.04, 0.22, vPeelAmt);
+      col = mix(col, vec3(0.95, 0.96, 0.99), tornEdge * 0.78);
+      gl_FragColor = vec4(col, alpha);
+    } else {
+      // Pearly brushed silver-white inner foil underside (exactly like reference frames!)
+      float brushed = 0.9 + 0.06 * sin(vUv.x * 95.0) + 0.04 * cos(vUv.y * 120.0);
+      vec3 foilInner = vec3(0.94, 0.95, 0.98) * brushed;
+      foilInner = mix(foilInner, texCol.rgb, 0.06);
+      gl_FragColor = vec4(foilInner, alpha);
+    }
+  }
+`;
+
+export const packTearSlitVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const packTearSlitFragmentShader = /* glsl */ `
+  uniform float uTearProgress;
+  uniform float uTime;
+
+  varying vec2 vUv;
+
+  vec3 rainbow(float t) {
+    float x = fract(t) * 6.0;
+    vec3 c0 = vec3(1.00, 0.22, 0.65);
+    vec3 c1 = vec3(1.00, 0.56, 0.15);
+    vec3 c2 = vec3(1.00, 0.90, 0.18);
+    vec3 c3 = vec3(0.24, 0.94, 0.42);
+    vec3 c4 = vec3(0.12, 0.84, 1.00);
+    vec3 c5 = vec3(0.72, 0.30, 1.00);
+    if (x < 1.0) return mix(c0, c1, x);
+    if (x < 2.0) return mix(c1, c2, x - 1.0);
+    if (x < 3.0) return mix(c2, c3, x - 2.0);
+    if (x < 4.0) return mix(c3, c4, x - 3.0);
+    if (x < 5.0) return mix(c4, c5, x - 4.0);
+    return mix(c5, c0, x - 5.0);
+  }
+
+  void main() {
+    if (uTearProgress <= 0.01) discard;
+
+    // Strictly reveal only the ALREADY TORN left portion (u < uTearProgress)!
+    float maskX = 1.0 - smoothstep(uTearProgress - 0.03, uTearProgress + 0.02, vUv.x);
+    if (maskX < 0.01) discard;
+
+    // Bottom half of slit = crisp jagged white inner foil lip on the torn pouch
+    float whiteLip = smoothstep(0.05, 0.32, vUv.y) * (1.0 - smoothstep(0.42, 0.56, vUv.y));
+    // Upper half = vivid bright holographic rainbow fissure escaping the crack!
+    float slitGlow = smoothstep(0.32, 0.56, vUv.y) * (1.0 - smoothstep(0.68, 0.98, vUv.y));
+
+    vec3 rb = rainbow(vUv.x * 2.8 - uTime * 1.6);
+    // Hot white-rainbow sparkle right at the advancing rip tip (vUv.x ≈ uTearProgress)
+    float ripTip = exp(-abs(vUv.x - uTearProgress) * 14.0) * smoothstep(0.2, 0.65, vUv.y);
+
+    vec3 col = mix(vec3(0.95, 0.96, 0.99), rb, clamp(slitGlow * 1.2, 0.0, 1.0));
+    col = mix(col, vec3(1.0, 0.99, 1.0), clamp(ripTip * 0.9, 0.0, 1.0));
+
+    float alpha = clamp((whiteLip * 0.94 + slitGlow * 0.88 + ripTip * 0.7) * maskX, 0.0, 1.0);
+    if (alpha < 0.02) discard;
+
+    gl_FragColor = vec4(col, alpha);
+  }
+`;
+
 export const rainbowFanVertexShader = /* glsl */ `
   varying vec2 vUv;
   void main() {

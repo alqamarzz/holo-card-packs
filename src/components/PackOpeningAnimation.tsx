@@ -135,58 +135,66 @@ export function createPackOpeningTimeline({
 
   packRef.squint = true;
   packRef.opacity = 1;
+  packRef.stripFlyProgress = 0;
   rainbowRef.fade = 1;
 
-  // How long the left-to-right tear takes to reach 100%
+  // Deliberate, tactile slow left-to-right tear matching reference video (~2.25s full rip!)
   const remaining = Math.max(0, 1 - startTearProgress);
-  const tearDuration = skipTear ? 0 : Math.max(0.28, 1.38 * remaining);
+  const tearDuration = skipTear ? 0 : Math.max(0.38, 2.25 * remaining);
 
   if (!skipTear) {
-    soundEngine.playTear();
+    soundEngine.playTear(tearDuration);
     packRef.tearStripProgress = startTearProgress;
     rainbowRef.tearProgress = startTearProgress;
     rainbowRef.burstProgress = 0;
 
-    // Slight anticipation straighten + gentle scale lift while tearing
+    // Gentle anticipation straighten + slight scale lift while tearing
     tl.to(packRef, {
-      scale: 1.06,
-      rotX: 0.03,
+      scale: 1.05,
+      rotX: 0.025,
       rotY: 0,
-      rotZ: -0.015,
-      duration: 0.24,
+      rotZ: -0.014,
+      duration: 0.3,
       ease: 'power2.out',
     }, 0);
 
-    // Deliberate, silky left-to-right tear ALL THE WAY to 100% (pack stays sealed!)
+    // Slow, realistic left-to-right peel of the ACTUAL top crimp foil + unzipping rainbow curtain
     tl.to(packRef, {
       tearStripProgress: 1,
       duration: tearDuration,
-      ease: 'power1.inOut',
-    }, 0.04);
+      ease: 'sine.inOut',
+    }, 0.05);
 
     tl.to(rainbowRef, {
       tearProgress: 1,
       duration: tearDuration,
-      ease: 'power1.inOut',
-    }, 0.04);
+      ease: 'sine.inOut',
+    }, 0.05);
 
-    // Gentle increasing anticipation shake during final 45% of the tear
+    // Subtle rising tension shake across the second half of the rip
     tl.to(packRef, {
-      shake: 0.92,
-      scale: 1.1,
+      shake: 0.85,
+      scale: 1.09,
       rotZ: 0.018,
-      duration: tearDuration * 0.55,
+      duration: tearDuration * 0.58,
       ease: 'power2.in',
-    }, tearDuration * 0.45);
+    }, tearDuration * 0.42);
   }
 
   // Exact timestamp when the pack is 100% FULLY TORN!
-  const burstAt = skipTear ? 0.04 : tearDuration + 0.14;
+  const burstAt = skipTear ? 0.04 : tearDuration + 0.16;
 
   // Stage B1: BURST! Only happens once tearProgress === 1.0!
   tl.add(() => {
     soundEngine.playBurst();
     triggerBurst();
+  }, burstAt);
+
+  // Detached top foil ribbon whips gracefully up and off to the upper right!
+  tl.to(packRef, {
+    stripFlyProgress: 1,
+    duration: 0.68,
+    ease: 'power2.out',
   }, burstAt);
 
   tl.to(rainbowRef, {
@@ -345,6 +353,16 @@ export function createResetTimeline({
   soundEngine.playClick();
   onClearParticles();
 
+  // Immediately clear any lingering tear/strip/rainbow state while pack is off-screen
+  rainbowRef.tearProgress = 0;
+  rainbowRef.burstProgress = 0;
+  rainbowRef.fade = 0;
+  packRef.tearStripProgress = 0;
+  packRef.stripFlyProgress = 0;
+  packRef.shake = 0;
+  packRef.squint = false;
+  packRef.opacity = 0;
+
   cardSlots.forEach((slot, i) => {
     tl.to(slot, {
       y: slot.y - 4.8,
@@ -357,12 +375,13 @@ export function createResetTimeline({
     }, i * 0.03);
   });
 
+  // Swap pack texture while opacity is still 0 so the old blue pack never flashes back!
   tl.add(() => {
     onSwapPack();
-    rainbowRef.tearProgress = 0;
-    rainbowRef.burstProgress = 0;
-    rainbowRef.fade = 0;
+  }, 0.42);
 
+  // Brief beat for React to commit the new Pink/Purple texture before revealing pack
+  tl.add(() => {
     packRef.y = 4.6;
     packRef.scale = 0.85;
     packRef.rotX = -0.18;
@@ -370,9 +389,10 @@ export function createResetTimeline({
     packRef.rotZ = -0.08;
     packRef.shake = 0;
     packRef.tearStripProgress = 0;
+    packRef.stripFlyProgress = 0;
     packRef.squint = false;
     packRef.opacity = 1;
-  }, 0.44);
+  }, 0.52);
 
   tl.to(packRef, {
     y: 0,
@@ -385,7 +405,7 @@ export function createResetTimeline({
     onComplete: () => {
       setPhase('idle');
     },
-  }, 0.46);
+  }, 0.54);
 
   return tl;
 }

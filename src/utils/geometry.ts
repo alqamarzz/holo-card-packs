@@ -145,6 +145,239 @@ export function createPackBodyGeometry(
 }
 
 /**
+ * Deterministic jagged foil tear line right along "TEAR HERE ->" (v ≈ 0.885).
+ * Both bottom pouch and detachable top strip share this exact curve so the
+ * sealed seam is completely invisible at tearProgress = 0.
+ */
+export function getPackTearV(u: number): number {
+  const jag =
+    Math.sin(u * 42.0) * 0.0052 +
+    Math.cos(u * 87.0 + 0.7) * 0.0036 +
+    Math.sin(u * 139.0 + 1.9) * 0.0022;
+  return 0.885 + jag;
+}
+
+/**
+ * Generates matching split foil packet geometries:
+ *  - bottomGeo: pillow-puffed main pouch from v=0 up to jagged tear line
+ *  - topGeo: detachable upper crimped foil strip from jagged tear line up to v=1
+ *  - slitGeo: narrow jagged ribbon sitting right along the tear seam for white inner foil & rainbow glow
+ */
+export function createPackSplitGeometries(
+  width = 1.94,
+  height = 2.68,
+  crimpHeight = 0.22,
+  teethCount = 19,
+  toothDepth = 0.045,
+  puffDepth = 0.26,
+  segX = 48,
+  segYBottom = 42,
+  segYTop = 8
+): {
+  bottomGeo: THREE.BufferGeometry;
+  topGeo: THREE.BufferGeometry;
+  slitGeo: THREE.BufferGeometry;
+} {
+  const bodyHalfH = height / 2 - crimpHeight;
+  const maxHalfH = height / 2;
+
+  const getZ = (u: number, v: number, isFront: boolean): number => {
+    const yNorm = (v - 0.5) * 2;
+    const y = yNorm * maxHalfH;
+    const absY = Math.abs(y);
+    if (absY >= bodyHalfH) {
+      const ridge = Math.sin(u * Math.PI * teethCount * 2) * 0.008;
+      const seamBase = 0.016 + Math.abs(ridge);
+      return isFront ? seamBase : -seamBase;
+    }
+    const tY = y / bodyHalfH;
+    const tX = (u - 0.5) * 2;
+    const puffY = Math.pow(Math.max(0, Math.cos(tY * Math.PI * 0.5)), 0.55);
+    const puffX = Math.pow(Math.max(0, Math.cos(tX * Math.PI * 0.5)), 0.62);
+    const ripple =
+      Math.sin(u * 26.0 + v * 10.0) * 0.005 * (1 - puffX * 0.5) +
+      Math.cos(u * 14.0 - v * 22.0) * 0.004 * (1 - puffY * 0.4);
+    const z = 0.018 + puffDepth * puffX * puffY + ripple;
+    return isFront ? z : -z;
+  };
+
+  const getToothOffset = (u: number): number => {
+    const p = u * teethCount;
+    const tri = 1 - Math.abs((p % 1) * 2 - 1);
+    return tri * toothDepth;
+  };
+
+  // Helper to build a closed front+back foil mesh spanning [vStart(u), vEnd(u)]
+  const buildSection = (
+    segY: number,
+    vStartFn: (u: number) => number,
+    vEndFn: (u: number) => number,
+    serrateBottom: boolean,
+    serrateTop: boolean,
+    capTop: boolean,
+    capBottom: boolean
+  ): THREE.BufferGeometry => {
+    const geo = new THREE.BufferGeometry();
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+
+    const addSide = (isFront: boolean) => {
+      const baseVertex = positions.length / 3;
+      for (let iy = 0; iy <= segY; iy++) {
+        const ty = iy / segY;
+        for (let ix = 0; ix <= segX; ix++) {
+          const u = ix / segX;
+          const v0 = vStartFn(u);
+          const v1 = vEndFn(u);
+          const v = v0 + (v1 - v0) * ty;
+          const x = (u - 0.5) * width;
+          let y = (v - 0.5) * height;
+
+          if (serrateTop && v > 0.96) {
+            y += getToothOffset(u) * ((v - 0.96) / 0.04);
+          } else if (serrateBottom && v < 0.04) {
+            y -= getToothOffset(u) * ((0.04 - v) / 0.04);
+          }
+
+          const z = getZ(u, v, isFront);
+          positions.push(x, y, z);
+          uvs.push(isFront ? u : 1 - u, v);
+        }
+      }
+      for (let iy = 0; iy < segY; iy++) {
+        for (let ix = 0; ix < segX; ix++) {
+          const a = baseVertex + iy * (segX + 1) + ix;
+          const b = a + 1;
+          const c = a + (segX + 1);
+          const d = c + 1;
+          if (isFront) indices.push(a, b, d, a, d, c);
+          else indices.push(a, d, b, a, c, d);
+        }
+      }
+    };
+
+    addSide(true);
+    addSide(false);
+
+    const stride = segX + 1;
+    const frontStart = 0;
+    const backStart = stride * (segY + 1);
+
+    for (let iy = 0; iy < segY; iy++) {
+      const f0 = frontStart + iy * stride;
+      const f1 = f0 + stride;
+      const b0 = backStart + iy * stride;
+      const b1 = b0 + stride;
+      indices.push(b0, f0, f1, b0, f1, b1);
+
+      const rf0 = f0 + segX;
+      const rf1 = f1 + segX;
+      const rb0 = b0 + segX;
+      const rb1 = b1 + segX;
+      indices.push(rf0, rb0, rb1, rf0, rb1, rf1);
+    }
+
+    if (capTop) {
+      for (let ix = 0; ix < segX; ix++) {
+        const tf0 = frontStart + segY * stride + ix;
+        const tf1 = tf0 + 1;
+        const tb0 = backStart + segY * stride + ix;
+        const tb1 = tb0 + 1;
+        indices.push(tf0, tf1, tb1, tf0, tb1, tb0);
+      }
+    }
+    if (capBottom) {
+      for (let ix = 0; ix < segX; ix++) {
+        const bf0 = frontStart + ix;
+        const bf1 = bf0 + 1;
+        const bb0 = backStart + ix;
+        const bb1 = bb0 + 1;
+        indices.push(bb0, bb1, bf1, bb0, bf1, bf0);
+      }
+    }
+
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  };
+
+  // Main bottom pouch (leaves a tiny clean tear lip up top, zero overlap with "holo")
+  const bottomGeo = buildSection(segYBottom, () => 0, getPackTearV, true, false, false, true);
+
+  // Detachable upper crimped strip — exact single-sided-pair front ribbon for crisp GPU peel shader
+  const topGeo = new THREE.BufferGeometry();
+  const topPos: number[] = [];
+  const topUv: number[] = [];
+  const topIdx: number[] = [];
+  for (let iy = 0; iy <= segYTop; iy++) {
+    const ty = iy / segYTop;
+    for (let ix = 0; ix <= segX; ix++) {
+      const u = ix / segX;
+      const v0 = getPackTearV(u);
+      const v = v0 + (1.0 - v0) * ty;
+      const x = (u - 0.5) * width;
+      let y = (v - 0.5) * height;
+      if (v > 0.96) {
+        y += getToothOffset(u) * ((v - 0.96) / 0.04);
+      }
+      // Slightly forward of z=0 so it matches the front puff curve seamlessly
+      const z = getZ(u, v, true) + 0.002;
+      topPos.push(x, y, z);
+      topUv.push(u, v);
+    }
+  }
+  for (let iy = 0; iy < segYTop; iy++) {
+    for (let ix = 0; ix < segX; ix++) {
+      const a = iy * (segX + 1) + ix;
+      const b = a + 1;
+      const c = a + (segX + 1);
+      const d = c + 1;
+      topIdx.push(a, b, d, a, d, c);
+    }
+  }
+  topGeo.setAttribute('position', new THREE.Float32BufferAttribute(topPos, 3));
+  topGeo.setAttribute('uv', new THREE.Float32BufferAttribute(topUv, 2));
+  topGeo.setIndex(topIdx);
+  topGeo.computeVertexNormals();
+
+  // Narrow jagged ribbon hugging the tear seam (renders bright white inner foil + rainbow slit glow!)
+  const slitGeo = new THREE.BufferGeometry();
+  const sPos: number[] = [];
+  const sUv: number[] = [];
+  const sIdx: number[] = [];
+  const slitSegX = 64;
+  for (let iy = 0; iy <= 1; iy++) {
+    for (let ix = 0; ix <= slitSegX; ix++) {
+      const u = ix / slitSegX;
+      const vt = getPackTearV(u);
+      const x = (u - 0.5) * width;
+      // Extends slightly below tear edge (white inner foil lip) and above (glowing rainbow fissure)
+      const yOffset = iy === 0 ? -0.055 : 0.075;
+      const y = (vt - 0.5) * height + yOffset;
+      const z = getZ(u, vt, true) + (iy === 0 ? 0.012 : 0.018);
+      sPos.push(x, y, z);
+      sUv.push(u, iy);
+    }
+  }
+  for (let ix = 0; ix < slitSegX; ix++) {
+    const a = ix;
+    const b = ix + 1;
+    const c = slitSegX + 1 + ix;
+    const d = c + 1;
+    sIdx.push(a, b, d, a, d, c);
+  }
+  slitGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+  slitGeo.setAttribute('uv', new THREE.Float32BufferAttribute(sUv, 2));
+  slitGeo.setIndex(sIdx);
+  slitGeo.computeVertexNormals();
+
+  return { bottomGeo, topGeo, slitGeo };
+}
+
+/**
  * Generates an inflated, plump 3D four-pointed rounded diamond sparkle mascot
  * matching the cute reference silhouette with zero seam notch.
  */

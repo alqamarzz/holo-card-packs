@@ -65,18 +65,17 @@ class SoundEngine {
     osc.stop(now + 0.08);
   }
 
-  public playTear() {
+  public playTear(duration = 2.2) {
     const ctx = this.ensureContext();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const duration = 0.85;
     const bufferSize = Math.floor(ctx.sampleRate * duration);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
-      // Crisp crinkly foil rip noise with subtle bursts
+      // Crisp crinkly foil rip noise with subtle bursts matching slow tear
       const t = i / bufferSize;
-      const flutter = 0.65 + 0.35 * Math.sin(t * 95) * Math.cos(t * 37);
+      const flutter = 0.58 + 0.42 * Math.sin(t * 145) * Math.cos(t * 43);
       data[i] = (Math.random() * 2 - 1) * flutter;
     }
     const noise = ctx.createBufferSource();
@@ -84,14 +83,14 @@ class SoundEngine {
 
     const bandpass = ctx.createBiquadFilter();
     bandpass.type = 'bandpass';
-    bandpass.frequency.setValueAtTime(2200, now);
+    bandpass.frequency.setValueAtTime(2000, now);
     bandpass.frequency.exponentialRampToValueAtTime(5200, now + duration);
     bandpass.Q.value = 1.6;
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.14, now + 0.05);
-    gain.gain.setValueAtTime(0.11, now + 0.45);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.08);
+    gain.gain.setValueAtTime(0.1, now + duration * 0.65);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     noise.connect(bandpass);
@@ -106,15 +105,15 @@ class SoundEngine {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(f * 0.85, now + idx * 0.08);
-      osc.frequency.exponentialRampToValueAtTime(f * 1.15, now + 0.9);
-      g.gain.setValueAtTime(0.001, now + idx * 0.08);
-      g.gain.linearRampToValueAtTime(0.032, now + idx * 0.08 + 0.14);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+      osc.frequency.setValueAtTime(f * 0.85, now + idx * (duration * 0.14));
+      osc.frequency.exponentialRampToValueAtTime(f * 1.15, now + duration);
+      g.gain.setValueAtTime(0.001, now + idx * (duration * 0.14));
+      g.gain.linearRampToValueAtTime(0.03, now + idx * (duration * 0.14) + 0.22);
+      g.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.18);
       osc.connect(g);
       g.connect(ctx.destination);
-      osc.start(now + idx * 0.08);
-      osc.stop(now + 1.1);
+      osc.start(now + idx * (duration * 0.14));
+      osc.stop(now + duration + 0.22);
     });
   }
 

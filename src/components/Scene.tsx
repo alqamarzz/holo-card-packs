@@ -59,6 +59,7 @@ export const Scene: React.FC<SceneProps> = ({
     rotZ: 0,
     shake: 0,
     tearStripProgress: 0,
+    stripFlyProgress: 0,
     squint: false,
     opacity: 1,
   });

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CARDS_DATA, CardData, PACK_VARIANTS, PackVariant, PackVariantId } from '../data/cards';
 import {
   createPackBodyGeometry,
+  createPackSplitGeometries,
   createPuffyFivePointStarGeometry,
   createPuffyFourPointStarGeometry,
   createRoundedCardGeometry,
@@ -21,6 +22,11 @@ import {
  */
 
 let _packBodyGeo: THREE.BufferGeometry | null = null;
+let _packSplitGeos: {
+  bottomGeo: THREE.BufferGeometry;
+  topGeo: THREE.BufferGeometry;
+  slitGeo: THREE.BufferGeometry;
+} | null = null;
 let _starMascotGeo: THREE.BufferGeometry | null = null;
 let _novaStarGeo: THREE.BufferGeometry | null = null;
 let _cardBodyGeo: THREE.BufferGeometry | null = null;
@@ -34,10 +40,16 @@ const _cardFrontTexCache = new Map<string, THREE.CanvasTexture>();
 
 export function getPackBodyGeometry(): THREE.BufferGeometry {
   if (!_packBodyGeo) {
-    // Crisp silhouette with lighter vertex count for silky 60 FPS on all GPUs
     _packBodyGeo = createPackBodyGeometry(1.94, 2.68, 0.22, 19, 0.045, 0.26, 36, 48);
   }
   return _packBodyGeo;
+}
+
+export function getPackSplitGeometries() {
+  if (!_packSplitGeos) {
+    _packSplitGeos = createPackSplitGeometries(1.94, 2.68, 0.22, 19, 0.045, 0.26, 48, 40, 8);
+  }
+  return _packSplitGeos;
 }
 
 export function getStarMascotGeometry(): THREE.BufferGeometry {
