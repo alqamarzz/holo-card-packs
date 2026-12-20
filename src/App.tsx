@@ -73,7 +73,7 @@ export function App() {
       {/* Minimal Sound Toggle Icon */}
       <SoundToggle enabled={soundEnabled} onToggle={handleToggleSound} />
 
-      {/* Subtle "Click to open" hint below idle pack */}
+      {/* Subtle instruction below idle pack */}
       <AnimatePresence>
         {phase === 'idle' && (
           <motion.div
@@ -81,10 +81,27 @@ export function App() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 4 }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
-            className="pointer-events-none fixed inset-x-0 bottom-8 z-10 flex justify-center sm:bottom-10"
+            className="pointer-events-none fixed inset-x-0 bottom-8 z-10 flex flex-col items-center gap-1 sm:bottom-10"
           >
-            <span className="text-[12px] font-medium tracking-[0.04em] text-[#2A2924]/45">
-              Click to open
+            <span className="rounded-full bg-white/[0.06] px-4 py-1.5 text-[12px] font-semibold tracking-[0.04em] text-white/70 ring-1 ring-white/10 backdrop-blur-sm">
+              Click or drag to tear pack
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Subtle hint after reveal */}
+      <AnimatePresence>
+        {phase === 'revealed' && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="pointer-events-none fixed inset-x-0 top-5 z-10 flex justify-center"
+          >
+            <span className="rounded-full bg-white/[0.06] px-3.5 py-1 text-[11px] font-semibold tracking-[0.05em] text-white/55 ring-1 ring-white/10 backdrop-blur-sm">
+              Hover to tilt · Click any card to flip
             </span>
           </motion.div>
         )}

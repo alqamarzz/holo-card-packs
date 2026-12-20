@@ -141,42 +141,42 @@ export const Scene: React.FC<SceneProps> = ({
 
   return (
     <>
-      {/* Clean bright studio lighting tuned for warm cream background & glossy collectibles */}
-      <ambientLight intensity={0.86} color="#FFFDF8" />
-      <directionalLight position={[4.5, 6.5, 7]} intensity={1.38} color="#FFFFFF" />
-      <directionalLight position={[-5, 2.5, 5]} intensity={0.72} color="#FFEFF8" />
-      <directionalLight position={[0, -4, 4]} intensity={0.46} color="#E6F3FF" />
+      {/* Dramatic dark arena studio lighting for gold foil & glossy player cards */}
+      <ambientLight intensity={0.78} color="#F8FAFC" />
+      <directionalLight position={[4.5, 6.5, 7]} intensity={1.75} color="#FFF8EB" />
+      <directionalLight position={[-5, 2.5, 5]} intensity={0.95} color="#B8E8FF" />
+      <directionalLight position={[0, -4, 4]} intensity={0.55} color="#FFE0A3" />
 
-      {/* Crisp lightweight procedural studio reflections */}
-      <Environment resolution={128} frames={1} environmentIntensity={0.6}>
+      {/* Crisp metallic arena reflections */}
+      <Environment resolution={128} frames={1} environmentIntensity={0.85}>
         <Lightformer
           form="rect"
-          intensity={2.1}
-          color="#FFFFFF"
+          intensity={2.8}
+          color="#FFF7E0"
           position={[0, 5, 4]}
           rotation={[Math.PI / 4, 0, 0]}
           scale={[12, 4, 1]}
         />
         <Lightformer
           form="circle"
-          intensity={1.7}
-          color="#FFE3F2"
-          position={[-6, 1, 3]}
+          intensity={2.4}
+          color="#7DD3FC"
+          position={[-6, 1.5, 3]}
           rotation={[0, Math.PI / 2.2, 0]}
           scale={5}
         />
         <Lightformer
           form="circle"
-          intensity={1.7}
-          color="#D8F6FF"
+          intensity={2.4}
+          color="#FDE047"
           position={[6, 2, 3]}
           rotation={[0, -Math.PI / 2.2, 0]}
           scale={5}
         />
         <Lightformer
           form="ring"
-          intensity={1.0}
-          color="#FFF7D6"
+          intensity={1.4}
+          color="#A855F7"
           position={[0, -4, 5]}
           rotation={[-Math.PI / 2.5, 0, 0]}
           scale={8}

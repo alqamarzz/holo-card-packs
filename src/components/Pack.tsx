@@ -8,17 +8,13 @@ import {
   getPackSplitGeometries,
   getPackTextureCached,
   getShadowTexture,
-  getStarMascotGeometry,
 } from '../utils/cache';
 import {
   packTearSlitFragmentShader,
   packTearSlitVertexShader,
   packTopTearFragmentShader,
   packTopTearVertexShader,
-  starMascotFragmentShader,
-  starMascotVertexShader,
 } from '../shaders/holoShaders';
-import { MascotFace } from './MascotFace';
 import { RainbowState } from './HolographicEffect';
 
 export interface PackAnimState {
@@ -45,6 +41,58 @@ interface PackProps {
 
 const NO_RAYCAST = () => null;
 
+/**
+ * Generates a crisp high-res basketball leather + dark seam CanvasTexture
+ * for the embossed 3D basketball crest hovering on the pack front.
+ */
+function createBallCrestTexture(variant: PackVariant): THREE.CanvasTexture {
+  const size = 512;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+
+  const g = ctx.createLinearGradient(0, 0, size, size);
+  if (variant.id === 'obsidian') {
+    g.addColorStop(0, '#FDE68A');
+    g.addColorStop(0.5, '#F59E0B');
+    g.addColorStop(1, '#92400E');
+  } else if (variant.id === 'cobalt') {
+    g.addColorStop(0, '#FED7AA');
+    g.addColorStop(0.5, '#FB923C');
+    g.addColorStop(1, '#C2410C');
+  } else {
+    g.addColorStop(0, '#FFCC66');
+    g.addColorStop(0.5, '#F97316');
+    g.addColorStop(1, '#9A3412');
+  }
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+
+  // Classic basketball seam lines wrapping cleanly around sphere UV
+  ctx.strokeStyle = variant.id === 'obsidian' ? '#1A1205' : '#1E0D04';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.5);
+  ctx.lineTo(size, size * 0.5);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(size * 0.25, 0);
+  ctx.lineTo(size * 0.25, size);
+  ctx.moveTo(size * 0.75, 0);
+  ctx.lineTo(size * 0.75, size);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(size * 0.5, size * 0.5, size * 0.16, size * 0.52, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export const Pack: React.FC<PackProps> = React.memo(({
   variant,
   phase,
@@ -62,8 +110,8 @@ export const Pack: React.FC<PackProps> = React.memo(({
   const stripMeshRef = useRef<THREE.Mesh>(null);
   const slitMeshRef = useRef<THREE.Mesh>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
+  const ballCrestRef = useRef<THREE.Mesh>(null);
 
-  const starMatRef = useRef<THREE.ShaderMaterial>(null);
   const stripMatRef = useRef<THREE.ShaderMaterial>(null);
   const slitMatRef = useRef<THREE.ShaderMaterial>(null);
 
@@ -76,17 +124,15 @@ export const Pack: React.FC<PackProps> = React.memo(({
 
   const intactGeo = useMemo(() => getPackBodyGeometry(), []);
   const { bottomGeo, topGeo, slitGeo } = useMemo(() => getPackSplitGeometries(), []);
-  const starGeo = useMemo(() => getStarMascotGeometry(), []);
   const shadowTex = useMemo(() => getShadowTexture(), []);
   const frontTex = useMemo(() => getPackTextureCached(variant), [variant]);
+  const ballTex = useMemo(() => createBallCrestTexture(variant), [variant]);
 
-  const starUniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uPointer: { value: new THREE.Vector2(0, 0) },
-    }),
-    []
-  );
+  useEffect(() => {
+    return () => {
+      ballTex.dispose();
+    };
+  }, [ballTex]);
 
   const stripUniforms = useMemo(
     () => ({
@@ -107,7 +153,6 @@ export const Pack: React.FC<PackProps> = React.memo(({
     []
   );
 
-  // Swap pack texture seamlessly on replay without rebuilding shader program!
   useEffect(() => {
     stripUniforms.uMap.value = frontTex;
   }, [frontTex, stripUniforms]);
@@ -185,24 +230,12 @@ export const Pack: React.FC<PackProps> = React.memo(({
     const isTearingOrTorn = a.tearStripProgress > 0.002 || a.stripFlyProgress > 0.002;
     const showDetachedStrip = (showPack && isTearingOrTorn) || (a.stripFlyProgress > 0.005 && a.stripFlyProgress < 0.99);
 
-    if (rootRef.current) {
-      rootRef.current.visible = showPack;
-    }
-    if (shadowRef.current) {
-      shadowRef.current.visible = showPack;
-    }
-    // Factory-sealed intact mesh while untorn (ZERO seam line!); switch to split mesh only when tearing!
-    if (intactMeshRef.current) {
-      intactMeshRef.current.visible = showPack && !isTearingOrTorn;
-    }
-    if (bottomMeshRef.current) {
-      bottomMeshRef.current.visible = showPack && isTearingOrTorn;
-    }
-    if (stripRootRef.current) {
-      stripRootRef.current.visible = showDetachedStrip;
-    }
+    if (rootRef.current) rootRef.current.visible = showPack;
+    if (shadowRef.current) shadowRef.current.visible = showPack;
+    if (intactMeshRef.current) intactMeshRef.current.visible = showPack && !isTearingOrTorn;
+    if (bottomMeshRef.current) bottomMeshRef.current.visible = showPack && isTearingOrTorn;
+    if (stripRootRef.current) stripRootRef.current.visible = showDetachedStrip;
 
-    // Always keep strip & slit shader uniforms strictly in sync even when hidden
     if (stripMatRef.current) {
       stripMatRef.current.uniforms.uTearProgress.value = a.tearStripProgress;
       stripMatRef.current.uniforms.uBurstProgress.value = a.stripFlyProgress;
@@ -223,14 +256,16 @@ export const Pack: React.FC<PackProps> = React.memo(({
     const shakeX = a.shake > 0 ? (Math.sin(t * 72) * 0.048 + Math.cos(t * 53) * 0.022) * a.shake : 0;
     const shakeZ = a.shake > 0 ? Math.sin(t * 64 + 1.2) * 0.036 * a.shake : 0;
 
-    if (starMatRef.current) {
-      starMatRef.current.uniforms.uTime.value = t;
-      starMatRef.current.uniforms.uPointer.value.lerp(state.pointer, 0.12);
+    // Gentle spin on the 3D basketball crest emblem (spins faster during tear excitement!)
+    if (ballCrestRef.current) {
+      const spinSpeed = phase === 'opening' || isDraggingTear ? 4.8 : 0.75;
+      ballCrestRef.current.rotation.y += dt * spinSpeed;
+      ballCrestRef.current.rotation.x = 0.18 + Math.sin(t * 1.4) * 0.08;
     }
 
     const isIdle = phase === 'idle' && !draggingRef.current;
     const bob = isIdle ? Math.sin(t * 1.9) * 0.08 : 0;
-    const targetRotY = isIdle ? state.pointer.x * 0.22 + Math.sin(t * 0.8) * 0.055 : a.rotY;
+    const targetRotY = isIdle ? state.pointer.x * 0.24 + Math.sin(t * 0.8) * 0.06 : a.rotY;
     const targetRotX = isIdle ? -state.pointer.y * 0.16 + Math.cos(t * 0.9) * 0.03 : a.rotX;
 
     if (rootRef.current && showPack) {
@@ -247,8 +282,6 @@ export const Pack: React.FC<PackProps> = React.memo(({
       floatRef.current.rotation.x = THREE.MathUtils.damp(floatRef.current.rotation.x, targetRotX, 7.5, dt);
     }
 
-    // Top foil strip tracks the sealed pack identically during idle & tear,
-    // then detaches at y=0 and whips off upper-right while the bottom pouch drops away!
     if (stripRootRef.current && showDetachedStrip) {
       const detached = a.stripFlyProgress > 0.005;
       stripRootRef.current.position.x = detached ? 0 : shakeX;
@@ -268,22 +301,17 @@ export const Pack: React.FC<PackProps> = React.memo(({
       }
     }
 
-    // Update root/float scales cleanly for detached strip
-    if (stripRootRef.current && showDetachedStrip && !isTearingOrTorn) {
-      stripRootRef.current.scale.setScalar(targetScale);
-    }
-
     if (shadowRef.current && showPack) {
       const bobShadow = phase === 'idle' ? 1 - Math.sin(t * 1.9) * 0.08 : 1;
       const visibleFade = a.y < -1.2 ? THREE.MathUtils.clamp(1 + (a.y + 1.2) * 0.42, 0, 1) : 1;
       shadowRef.current.scale.set(
-        2.35 * responsiveScale * bobShadow * (hovered && phase === 'idle' ? 1.06 : 1),
-        0.58 * responsiveScale * bobShadow,
+        2.55 * responsiveScale * bobShadow * (hovered && phase === 'idle' ? 1.08 : 1),
+        0.65 * responsiveScale * bobShadow,
         1
       );
       shadowRef.current.position.y = -1.78 * responsiveScale;
       const mat = shadowRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = 0.72 * a.opacity * visibleFade;
+      mat.opacity = 0.85 * a.opacity * visibleFade;
     }
   });
 
@@ -348,11 +376,11 @@ export const Pack: React.FC<PackProps> = React.memo(({
           <mesh ref={intactMeshRef} geometry={intactGeo} raycast={NO_RAYCAST}>
             <meshPhysicalMaterial
               map={frontTex}
-              roughness={0.28}
-              metalness={0.24}
-              clearcoat={0.72}
-              clearcoatRoughness={0.2}
-              reflectivity={0.82}
+              roughness={0.22}
+              metalness={variant.id === 'obsidian' ? 0.58 : 0.42}
+              clearcoat={0.88}
+              clearcoatRoughness={0.14}
+              reflectivity={0.95}
             />
           </mesh>
 
@@ -360,11 +388,11 @@ export const Pack: React.FC<PackProps> = React.memo(({
           <mesh ref={bottomMeshRef} geometry={bottomGeo} visible={false} raycast={NO_RAYCAST}>
             <meshPhysicalMaterial
               map={frontTex}
-              roughness={0.28}
-              metalness={0.24}
-              clearcoat={0.72}
-              clearcoatRoughness={0.2}
-              reflectivity={0.82}
+              roughness={0.22}
+              metalness={variant.id === 'obsidian' ? 0.58 : 0.42}
+              clearcoat={0.88}
+              clearcoatRoughness={0.14}
+              reflectivity={0.95}
               side={THREE.DoubleSide}
             />
           </mesh>
@@ -381,25 +409,29 @@ export const Pack: React.FC<PackProps> = React.memo(({
             />
           </mesh>
 
-          {/* Adorable Puffed Holographic 4-Pointed Diamond Sparkle Mascot */}
-          <group position={[0, -0.14, 0.305]} scale={0.98} rotation={[0, 0, -0.06]}>
-            <mesh geometry={starGeo} raycast={NO_RAYCAST}>
-              <shaderMaterial
-                ref={starMatRef}
-                vertexShader={starMascotVertexShader}
-                fragmentShader={starMascotFragmentShader}
-                uniforms={starUniforms}
+          {/* Embossed 3D Metallic Basketball Emblem hovering above "HOOPS PACKS" */}
+          <group position={[0, 0.46, 0.34]}>
+            <mesh ref={ballCrestRef} raycast={NO_RAYCAST}>
+              <sphereGeometry args={[0.285, 32, 32]} />
+              <meshStandardMaterial
+                map={ballTex}
+                roughness={0.24}
+                metalness={0.48}
+                emissive={variant.id === 'gold' ? '#78350F' : '#1E293B'}
+                emissiveIntensity={0.2}
               />
             </mesh>
-
-            <MascotFace
-              position={[0, -0.02, 0.225]}
-              scale={0.95}
-              blushColor="#FF72A6"
-              squint={phase === 'opening' || isDraggingTear}
-              hovered={hovered}
-              seed={1.5}
-            />
+            {/* Thin glowing golden crown halo ring framing the ball */}
+            <mesh rotation={[0.22, 0, 0]} raycast={NO_RAYCAST}>
+              <torusGeometry args={[0.345, 0.018, 12, 48]} />
+              <meshStandardMaterial
+                color={variant.accentColor}
+                emissive={variant.baseColor}
+                emissiveIntensity={0.55}
+                roughness={0.18}
+                metalness={0.8}
+              />
+            </mesh>
           </group>
         </group>
       </group>
@@ -420,10 +452,10 @@ export const Pack: React.FC<PackProps> = React.memo(({
         </group>
       </group>
 
-      {/* Soft Floating Ambient Shadow Underneath */}
+      {/* Soft Luminous Ambient Glow Underneath */}
       <mesh ref={shadowRef} position={[0, -1.78, -0.4]} raycast={NO_RAYCAST}>
         <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial map={shadowTex} transparent opacity={0.72} depthWrite={false} />
+        <meshBasicMaterial map={shadowTex} transparent opacity={0.85} depthWrite={false} />
       </mesh>
     </group>
   );

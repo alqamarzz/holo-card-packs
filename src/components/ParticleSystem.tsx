@@ -7,14 +7,14 @@ const CONFETTI_COUNT = 150;
 const SPARKLE_COUNT = 44;
 
 const CONFETTI_COLORS = [
-  '#FF3B8D',
-  '#FF8D28',
-  '#FFE135',
-  '#35E56B',
-  '#19C9FF',
-  '#4A6CFF',
-  '#A64BFF',
-  '#FFFFFF',
+  '#FACC15', // championship gold
+  '#F59E0B', // amber foil
+  '#38BDF8', // electric cyan
+  '#818CF8', // ice indigo
+  '#A855F7', // royal violet
+  '#34D399', // chrome emerald
+  '#F472B6', // neon magenta
+  '#FFFFFF', // pure sparkle white
 ];
 
 interface ConfettiPiece {

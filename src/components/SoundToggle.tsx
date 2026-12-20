@@ -17,11 +17,15 @@ export const SoundToggle: React.FC<SoundToggleProps> = ({ enabled, onToggle }) =
       initial={{ opacity: 0, scale: 0.9 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
-      whileHover={{ scale: 1.06 }}
+      whileHover={{ scale: 1.07 }}
       whileTap={{ scale: 0.94 }}
-      className="fixed top-5 right-5 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#1E1E24] shadow-[0_4px_18px_rgba(24,22,18,0.08)] ring-1 ring-black/[0.04] backdrop-blur-sm transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2340EE]/40"
+      className="fixed top-5 right-5 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white shadow-[0_6px_24px_rgba(0,0,0,0.45)] ring-1 ring-white/15 backdrop-blur-md transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/60"
     >
-      {enabled ? <Volume2 className="h-[18px] w-[18px]" strokeWidth={2} /> : <VolumeX className="h-[18px] w-[18px] opacity-70" strokeWidth={2} />}
+      {enabled ? (
+        <Volume2 className="h-[18px] w-[18px]" strokeWidth={2} />
+      ) : (
+        <VolumeX className="h-[18px] w-[18px] opacity-75" strokeWidth={2} />
+      )}
     </motion.button>
   );
 };

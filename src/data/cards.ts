@@ -1,4 +1,4 @@
-export type PackVariantId = 'blue' | 'pink' | 'purple';
+export type PackVariantId = 'gold' | 'obsidian' | 'cobalt';
 
 export interface PackVariant {
   id: PackVariantId;
@@ -9,146 +9,216 @@ export interface PackVariant {
   accentColor: string;
   crimpTint: string;
   foilSheen: string;
+  badgeColor: string;
+  badgeTextColor: string;
+  rayColorA: string;
+  rayColorB: string;
+  titleTop: string;
+  titleBottom: string;
+  subLabel: string;
 }
 
 export const PACK_VARIANTS: PackVariant[] = [
   {
-    id: 'blue',
-    name: 'Electric Blue',
-    baseColor: '#2340EE',
-    darkColor: '#1328B8',
-    highlightColor: '#4A6CFF',
-    accentColor: '#7EA2FF',
-    crimpTint: '#1C35D4',
-    foilSheen: '#8FB2FF',
+    id: 'gold',
+    name: 'Championship Gold',
+    baseColor: '#F59E0B',
+    darkColor: '#A14606',
+    highlightColor: '#FEF08A',
+    accentColor: '#FDE047',
+    crimpTint: '#D97706',
+    foilSheen: '#FFF7C2',
+    badgeColor: '#FFFFFF',
+    badgeTextColor: '#E57A00',
+    rayColorA: '#FFF3A1',
+    rayColorB: '#EA7A08',
+    titleTop: 'HOOPS',
+    titleBottom: 'PACKS',
+    subLabel: 'PRO BASKETBALL DECK',
   },
   {
-    id: 'pink',
-    name: 'Bubblegum Pink',
-    baseColor: '#E54495',
-    darkColor: '#BD2471',
-    highlightColor: '#FF78BC',
-    accentColor: '#FFC0DF',
-    crimpTint: '#D23484',
-    foilSheen: '#FFAED9',
+    id: 'obsidian',
+    name: 'Obsidian Chrome',
+    baseColor: '#1E293B',
+    darkColor: '#070B14',
+    highlightColor: '#64748B',
+    accentColor: '#FACC15',
+    crimpTint: '#111827',
+    foilSheen: '#FDE68A',
+    badgeColor: '#F8FAFC',
+    badgeTextColor: '#0F172A',
+    rayColorA: '#FACC15',
+    rayColorB: '#0F172A',
+    titleTop: 'HOOPS',
+    titleBottom: 'PACKS',
+    subLabel: 'BLACK CHROME EDITION',
   },
   {
-    id: 'purple',
-    name: 'Holo Violet',
-    baseColor: '#7438E8',
-    darkColor: '#4F1DB3',
-    highlightColor: '#A174FF',
-    accentColor: '#D6BFFF',
-    crimpTint: '#6228D4',
-    foilSheen: '#C7ABFF',
+    id: 'cobalt',
+    name: 'All-Star Electric',
+    baseColor: '#1D4ED8',
+    darkColor: '#0B1640',
+    highlightColor: '#38BDF8',
+    accentColor: '#93C5FD',
+    crimpTint: '#1E3A8A',
+    foilSheen: '#BAE6FD',
+    badgeColor: '#FFFFFF',
+    badgeTextColor: '#1D4ED8',
+    rayColorA: '#7DD3FC',
+    rayColorB: '#1E3A8A',
+    titleTop: 'HOOPS',
+    titleBottom: 'PACKS',
+    subLabel: 'ALL-STAR SERIES',
   },
 ];
 
-export type CardId = 'cubit' | 'nova' | 'ringo' | 'blip' | 'facet';
+export type CardId = 'lebron' | 'wemby' | 'luka' | 'wemby-hang' | 'mvp-gold';
 
 export interface CardData {
   id: CardId;
   name: string;
+  firstName: string;
+  lastName: string;
+  jersey: string;
+  team: string;
+  position: string;
   number: string;
-  badge: string;
-  rarity: 'Common' | 'Rare' | 'Ultra';
-  rarityDots: 1 | 2 | 3;
-  theme: 'light' | 'dark';
-  frameTop: string;
-  frameBottom: string;
+  rarity: 'MYTHIC' | 'LEGEND' | 'EPIC' | 'CHROME' | '1/1 GOLD';
+  ovr: number;
+  callout: string;
+  statLabel: string;
+  statValue: string;
+  imageUrl: string;
+  borderPrimary: string;
+  borderSecondary: string;
+  panelTop: string;
+  panelBottom: string;
+  pillBg: string;
+  pillText: string;
   edgeColor: string;
-  badgeBg: string;
-  badgeText: string;
   holoTint: string;
-  accentGlow: string;
-  shadowColor: string;
 }
 
 export const CARDS_DATA: CardData[] = [
   {
-    id: 'cubit',
-    name: 'Cubit',
-    number: 'No. 001/005',
-    badge: 'BLOCK',
-    rarity: 'Common',
-    rarityDots: 1,
-    theme: 'light',
-    frameTop: '#D9F8C7',
-    frameBottom: '#BEEFA5',
-    edgeColor: '#98D47C',
-    badgeBg: 'rgba(13, 88, 60, 0.14)',
-    badgeText: '#0F5C41',
-    holoTint: '#7EFF9C',
-    accentGlow: '#B7FF52',
-    shadowColor: '#2B6D36',
+    id: 'lebron',
+    name: 'LeBron James',
+    firstName: 'LEBRON',
+    lastName: 'JAMES',
+    jersey: '#23',
+    team: 'LAL',
+    position: 'SF',
+    number: '001/005',
+    rarity: 'LEGEND',
+    ovr: 98,
+    callout: 'Soaring tomahawk slam under championship lights',
+    statLabel: 'PPG · APG',
+    statValue: '25.7 · 8.3',
+    imageUrl: '/cards/lebron.jpg',
+    borderPrimary: '#FACC15',
+    borderSecondary: '#A855F7',
+    panelTop: 'rgba(104, 48, 18, 0.84)',
+    panelBottom: 'rgba(64, 24, 128, 0.94)',
+    pillBg: '#FACC15',
+    pillText: '#2A1800',
+    edgeColor: '#CA8A04',
+    holoTint: '#FFE878',
   },
   {
-    id: 'nova',
-    name: 'Nova',
-    number: 'No. 002/005',
-    badge: 'STAR',
-    rarity: 'Rare',
-    rarityDots: 2,
-    theme: 'light',
-    frameTop: '#FFE969',
-    frameBottom: '#FFC832',
-    edgeColor: '#E5AA1C',
-    badgeBg: 'rgba(166, 65, 22, 0.14)',
-    badgeText: '#8A380C',
-    holoTint: '#FFE36B',
-    accentGlow: '#FF63B4',
-    shadowColor: '#94620D',
+    id: 'luka',
+    name: 'Luka Dončić',
+    firstName: 'LUKA',
+    lastName: 'DONČIĆ',
+    jersey: '#77',
+    team: 'DAL',
+    position: 'PG',
+    number: '002/005',
+    rarity: 'EPIC',
+    ovr: 96,
+    callout: 'Clutch step-back fadeaway in the final seconds',
+    statLabel: 'PPG · APG',
+    statValue: '33.9 · 9.8',
+    imageUrl: '/cards/luka.jpg',
+    borderPrimary: '#60A5FA',
+    borderSecondary: '#F472B6',
+    panelTop: 'rgba(25, 68, 188, 0.84)',
+    panelBottom: 'rgba(122, 22, 74, 0.94)',
+    pillBg: '#F472B6',
+    pillText: '#2C041A',
+    edgeColor: '#3B82F6',
+    holoTint: '#9EC5FF',
   },
   {
-    id: 'ringo',
-    name: 'Ringo',
-    number: 'No. 003/005',
-    badge: 'RING',
-    rarity: 'Rare',
-    rarityDots: 2,
-    theme: 'dark',
-    frameTop: '#242573',
-    frameBottom: '#161144',
-    edgeColor: '#3B3CB0',
-    badgeBg: 'rgba(145, 232, 255, 0.16)',
-    badgeText: '#A8F0FF',
-    holoTint: '#6CE3FF',
-    accentGlow: '#4A82FF',
-    shadowColor: '#13103C',
+    id: 'wemby',
+    name: 'Victor Wembanyama',
+    firstName: 'VICTOR',
+    lastName: 'WEMBANYAMA',
+    jersey: '#1',
+    team: 'SAS',
+    position: 'C',
+    number: '003/005',
+    rarity: 'MYTHIC',
+    ovr: 97,
+    callout: 'Sky-high one-handed slam into the neon rim',
+    statLabel: 'BPG · PPG',
+    statValue: '3.6 · 24.3',
+    imageUrl: '/cards/wemby.jpg',
+    borderPrimary: '#38BDF8',
+    borderSecondary: '#A855F7',
+    panelTop: 'rgba(14, 116, 144, 0.86)',
+    panelBottom: 'rgba(30, 27, 94, 0.95)',
+    pillBg: '#38BDF8',
+    pillText: '#032030',
+    edgeColor: '#6366F1',
+    holoTint: '#72F1FF',
   },
   {
-    id: 'blip',
-    name: 'Blip',
-    number: 'No. 004/005',
-    badge: 'BUBBLE',
-    rarity: 'Common',
-    rarityDots: 1,
-    theme: 'light',
-    frameTop: '#FFE0D4',
-    frameBottom: '#FAC7BA',
-    edgeColor: '#E4A396',
-    badgeBg: 'rgba(176, 52, 48, 0.12)',
-    badgeText: '#9B2F2B',
-    holoTint: '#FFA49E',
-    accentGlow: '#FF6B61',
-    shadowColor: '#8E4139',
+    id: 'wemby-hang',
+    name: 'Victor Wembanyama',
+    firstName: 'RIM HANG',
+    lastName: 'PARALLEL #1',
+    jersey: '#1',
+    team: 'SAS',
+    position: 'C',
+    number: '004/005',
+    rarity: 'CHROME',
+    ovr: 96,
+    callout: 'Emerald chrome parallel · two-handed rim hang',
+    statLabel: 'FG% · DUNK',
+    statValue: '68.4% · S+',
+    imageUrl: '/cards/wemby_hang.jpg',
+    borderPrimary: '#34D399',
+    borderSecondary: '#22D3EE',
+    panelTop: 'rgba(6, 78, 59, 0.86)',
+    panelBottom: 'rgba(15, 58, 76, 0.95)',
+    pillBg: '#34D399',
+    pillText: '#032B1D',
+    edgeColor: '#10B981',
+    holoTint: '#6DFFCA',
   },
   {
-    id: 'facet',
-    name: 'Facet',
-    number: 'No. 005/005',
-    badge: 'PRISM',
-    rarity: 'Ultra',
-    rarityDots: 3,
-    theme: 'dark',
-    frameTop: '#311E72',
-    frameBottom: '#18133E',
-    edgeColor: '#6942D1',
-    badgeBg: 'rgba(220, 175, 255, 0.18)',
-    badgeText: '#E8CCFF',
-    holoTint: '#D28BFF',
-    accentGlow: '#9A5CFF',
-    shadowColor: '#190F45',
+    id: 'mvp-gold',
+    name: 'Championship Ball',
+    firstName: '24K GOLD',
+    lastName: 'GAME BALL',
+    jersey: '1/1',
+    team: 'MVP',
+    position: 'FINALS',
+    number: '005/005',
+    rarity: '1/1 GOLD',
+    ovr: 99,
+    callout: 'Ultra-rare 1-of-1 golden finals trophy insert',
+    statLabel: 'EDITION',
+    statValue: '001 / 001',
+    imageUrl: '/cards/mvp_gold.jpg',
+    borderPrimary: '#FDE047',
+    borderSecondary: '#F59E0B',
+    panelTop: 'rgba(120, 53, 15, 0.86)',
+    panelBottom: 'rgba(42, 22, 6, 0.95)',
+    pillBg: '#FDE047',
+    pillText: '#2D1A00',
+    edgeColor: '#EAB308',
+    holoTint: '#FFF08A',
   },
 ];
 
